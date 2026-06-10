@@ -18,7 +18,10 @@ declare global {
 
 export const authenticate = (req: Request, res: Response, next: NextFunction): void => {
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  // Accept "Bearer <token>" or plain "<token>"
+  const token = authHeader?.startsWith('Bearer ')
+    ? authHeader.slice(7).trim()
+    : authHeader?.trim();
 
   if (!token) {
     err(res, 401, 'No token provided.');

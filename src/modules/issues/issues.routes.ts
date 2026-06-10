@@ -103,7 +103,11 @@ router.post('/', authenticate, async (req: Request, res: Response): Promise<void
        VALUES ($1,$2,$3,$4) RETURNING *`,
       [title, description, type, req.user!.id]
     );
-    created(res, 'Issue created successfully', result.rows[0]);
+    const newIssue = result.rows[0];
+    const reporter = await getReporter(newIssue.reporter_id);
+    const { reporter_id, ...issueRest } = newIssue;
+    void reporter_id;
+    created(res, 'Issue created successfully', { ...issueRest, reporter });
   } catch (e) {
     err(res, 500, 'Server error.', (e as Error).message);
   }
@@ -166,7 +170,11 @@ router.patch('/:id', authenticate, async (req: Request, res: Response): Promise<
     const updated = await pool.query<IssueRow>(
       `UPDATE issues SET ${sets.join(',')} WHERE id=$${i} RETURNING *`, vals
     );
-    ok(res, 'Issue updated successfully', updated.rows[0]);
+    const updatedIssue = updated.rows[0];
+    const updatedReporter = await getReporter(updatedIssue.reporter_id);
+    const { reporter_id: _rid, ...updatedRest } = updatedIssue;
+    void _rid;
+    ok(res, 'Issue updated successfully', { ...updatedRest, reporter: updatedReporter });
   } catch (e) {
     err(res, 500, 'Server error.', (e as Error).message);
   }
